@@ -9,12 +9,12 @@ use crate::logger::{self, LogLevel};
 use crate::models::Lang;
 use crate::win32::{self, HttpError};
 
-pub const REPO_OWNER: &str = "lcandreas02-rgb";
+pub const REPO_OWNER: &str = "Bl1tzK1ng";
 pub const REPO_NAME: &str = "why-slow";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LATEST_RELEASE_API: &str =
-    "https://api.github.com/repos/lcandreas02-rgb/why-slow/releases/latest";
-pub const RELEASES_PAGE_URL: &str = "https://github.com/lcandreas02-rgb/why-slow/releases";
+    "https://api.github.com/repos/Bl1tzK1ng/why-slow/releases/latest";
+pub const RELEASES_PAGE_URL: &str = "https://github.com/Bl1tzK1ng/why-slow/releases";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BinaryKind {
@@ -341,7 +341,7 @@ mod tests {
     #[test]
     fn trusted_download_url_policy() {
         assert!(is_trusted_download_url(
-            "https://github.com/lcandreas02-rgb/why-slow/releases/download/v0.2.0/why-slow.exe"
+            "https://github.com/Bl1tzK1ng/why-slow/releases/download/v0.2.0/why-slow.exe"
         ));
         assert!(is_trusted_download_url(
             "https://objects.githubusercontent.com/github-production-release-asset-2e65be/abc"

@@ -26,7 +26,7 @@ Task Manager throws 180 cryptic processes (`TiWorker.exe`, `MsMpEng.exe`, 30× `
 
 ## Download & Auto-Updates
 
-Download the latest standalone `.exe` files directly from **[GitHub Releases](https://github.com/lcandreas02-rgb/why-slow/releases)** (`why-slow-gui.exe` or `why-slow.exe`).
+Download the latest standalone `.exe` files directly from **[GitHub Releases](https://github.com/Bl1tzK1ng/why-slow/releases)** (`why-slow-gui.exe` or `why-slow.exe`).
 
 - Both apps automatically check GitHub Releases for newer versions on startup (single read-only request to `api.github.com` — zero user data sent; disable in CLI with `--no-update-check`).
 - **GUI:** Shows an inline **Update Now** banner when a release is available, downloads the new binary, verifies its SHA-256 checksum against `SHA256SUMS.txt`, replaces itself safely, and relaunches.
