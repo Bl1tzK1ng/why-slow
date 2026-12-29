@@ -1,10 +1,61 @@
 # why-slow
 
+[![Latest Release](https://img.shields.io/github/v/release/Bl1tzK1ng/why-slow?style=flat-square&color=10b981)](https://github.com/Bl1tzK1ng/why-slow/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Bl1tzK1ng/why-slow/total?style=flat-square&color=38bdf8)](https://github.com/Bl1tzK1ng/why-slow/releases)
+[![License: MIT](https://img.shields.io/github/license/Bl1tzK1ng/why-slow?style=flat-square&color=6366f1)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0ea5e9?style=flat-square)
+![Built with Rust](https://img.shields.io/badge/Rust-0.95%20MB%20CLI%20%E2%80%A2%203.55%20MB%20GUI-f59e0b?style=flat-square)
+
 > **Task Manager for normal humans.** Find out in ~1 second *why* your Windows PC or game is lagging — in plain language, with zero bloat and zero admin rights required.
 
-Built in **Rust** as two standalone Windows binaries sharing a single native diagnostic engine:
-- **`why-slow.exe`** — Fast terminal CLI (`~0.9 MB`) with colored dashboard, live `--watch` Spike-Catcher, `--json`, `--markdown`, and `--copy`.
-- **`why-slow-gui.exe`** — Standalone dark-mode desktop GUI (`~3.4 MB`, native OpenGL via `eframe`/`egui` — no WebView2, no Electron, no runtime dependencies).
+![why-slow Critical Bottleneck Diagnosis](docs/screenshots/diagnosis-critical.jpg)
+*Real-time bottleneck detection: catches exhausted RAM + swap thrashing, GPU thermal throttling, single-core CPU bottlenecks, and heavy background consumers with a one-click safe action.*
+
+---
+
+## Download & Trust
+
+Download the latest standalone `.exe` directly from **[GitHub Releases](https://github.com/Bl1tzK1ng/why-slow/releases/latest)**:
+- **`why-slow-gui.exe`** (~3.55 MB) — Standalone dark-mode Windows desktop app (no installer, no console window).
+- **`why-slow.exe`** (~0.95 MB) — Fast terminal CLI with color dashboard, `--watch`, `--json`, `--markdown`, `--copy`, and `--update`.
+
+**Transparency & Security:**
+- **100% Open Source & Reproducible:** Release binaries and `SHA256SUMS.txt` are compiled directly from this repository by [GitHub Actions](.github/workflows/release.yml) — never opaque local builds.
+- **Zero Dependencies & Zero Admin:** Links only to built-in Windows OS DLLs (no Electron, no WebView2, no Python, no VC++ Redistributable).
+- **Automatic SHA-256 Verified Updates:** Both apps check GitHub Releases on startup (`--no-update-check` to opt out), verify downloads against `SHA256SUMS.txt`, and update themselves cleanly.
+
+---
+
+## Screenshots
+
+### Healthy Baseline & Diagnostics
+![why-slow Smooth Baseline](docs/screenshots/diagnosis-smooth.jpg)
+
+### Live Spike-Catcher (Catch Lag Spikes While Gaming)
+![why-slow Live Spike-Catcher](docs/screenshots/spike-catcher-live.jpg)
+
+### Grouped Top Resource Consumers
+![why-slow Grouped Top Apps](docs/screenshots/top-apps-impact.jpg)
+
+### Rotating Local Diagnostic Log
+![why-slow Rotating Log Tab](docs/screenshots/log-tab.jpg)
+
+<details>
+<summary>More screenshots (Bottleneck, Minor Lag & Top Apps sorting views)</summary>
+
+#### Bottleneck Detection (High CPU & Single-Core 100%)
+![why-slow Bottleneck](docs/screenshots/diagnosis-bottleneck.jpg)
+
+#### Minor Lag Detection (Swap Paging & Disk Saturation)
+![why-slow Minor Lag](docs/screenshots/diagnosis-minor-lag.jpg)
+
+#### Top Apps — Sorted by CPU / RAM / Disk / VRAM
+![Top Apps CPU](docs/screenshots/top-apps-cpu.jpg)
+![Top Apps RAM](docs/screenshots/top-apps-ram.jpg)
+![Top Apps Disk](docs/screenshots/top-apps-disk.jpg)
+![Top Apps VRAM](docs/screenshots/top-apps-vram.jpg)
+
+</details>
 
 ---
 
@@ -14,23 +65,13 @@ Task Manager throws 180 cryptic processes (`TiWorker.exe`, `MsMpEng.exe`, 30× `
 
 `why-slow` measures real synchronized deltas across Windows subsystems and gives you a **0–100 Health Score** plus plain-language diagnoses:
 
-- **Single-Core Bottleneck Detection:** Spots when one CPU core is pinned at 98% even though total CPU reads 15%.
-- **Router / Wi-Fi vs. ISP Diagnostics:** Pings your local **Default Gateway** and **Internet (`1.1.1.1`, `8.8.8.8`)** simultaneously via native Win32 ICMP — instantly telling you whether your **own Wi-Fi/router** or your **ISP route** is lagging.
-- **Grouped & Translated Processes:** Merges `chrome.exe (28)` or `steam.exe + steamwebhelper.exe` into single human-readable rows with plain-language explanations.
+- **Single-Core Bottleneck Detection:** Spots when one CPU core is pinned at 98–100% even though total CPU reads moderate.
+- **Router / Wi-Fi vs. ISP Diagnostics:** Pings your local **Default Gateway** and **Internet (`1.1.1.1`, `8.8.8.8`)** in staggered round-robin bursts with confirmation checks — telling you cleanly whether your **own Wi-Fi/router** or your **ISP route** is lagging (without ICMP burst false positives).
+- **Grouped & Translated Processes:** Merges `chrome.exe (28)` or `steam.exe + steamwebhelper.exe` into single human-readable rows with plain-language descriptions.
 - **GPU & Thermal Checks:** Reads NVIDIA metrics (`nvidia-smi` load, VRAM, temp, power/thermal throttle flags) with a universal Windows PDH fallback for AMD/Intel GPUs.
 - **Windows & Laptop Traps:** Catches active Power Saver plans, unplugged battery throttling, low `C:\` SSD free space, heavy paging/swap activity, active Windows Update/Defender scans, and Fast-Startup long kernel uptime.
 - **Live Spike-Catcher (`--watch` / GUI Tab):** Runs silently while you game and automatically freezes the exact timestamp, metric peak, and top culprit whenever a CPU, Disk, RAM, or Ping spike happens.
 - **Safe Actions & Privacy-Safe Reports:** Protected system processes (`System`, `lsass.exe`, `dwm.exe`, `svchost.exe`, `csrss.exe`, `MsMpEng.exe`, etc.) can never be terminated. One-click **Copy Report** automatically strips your Windows username, hostname, `C:\Users\...` paths, and local gateway IP before pasting to Discord or Reddit.
-
----
-
-## Download & Auto-Updates
-
-Download the latest standalone `.exe` files directly from **[GitHub Releases](https://github.com/Bl1tzK1ng/why-slow/releases)** (`why-slow-gui.exe` or `why-slow.exe`).
-
-- Both apps automatically check GitHub Releases for newer versions on startup (single read-only request to `api.github.com` — zero user data sent; disable in CLI with `--no-update-check`).
-- **GUI:** Shows an inline **Update Now** banner when a release is available, downloads the new binary, verifies its SHA-256 checksum against `SHA256SUMS.txt`, replaces itself safely, and relaunches.
-- **CLI:** Run `why-slow --update` to self-update in place with SHA-256 verification.
 
 ---
 
@@ -41,8 +82,8 @@ Double-click `why-slow-gui.exe` — no installer, no console window, auto-detect
 
 Four tabs:
 1. **Diagnosis:** Ranked findings with plain-language fixes + safe contextual actions + 6 live system cards.
-2. **Top Apps:** Grouped resource consumers sortable by Impact, CPU, RAM, Disk, or VRAM, with safe confirmation-gated closing for non-system apps.
-3. **Spike-Catcher:** Live CPU / Disk / Ping sparklines + automatic lag spike log.
+2. **Top Apps:** Grouped resource consumers sortable by Impact, CPU, RAM, Disk, or VRAM, with live filtering and confirmation-gated closing for non-system apps.
+3. **Spike-Catcher:** Live CPU / Disk / Ping area sparklines + automatic lag spike log.
 4. **Log:** Rotating local diagnostic log (`%LOCALAPPDATA%\why-slow\logs\whyslow.log`) with category filters (`Network`, `Scans`, `Spikes`, `Warn/Err`) and anonymized clipboard export.
 
 ### 2. Terminal CLI (`why-slow.exe`)
@@ -76,13 +117,13 @@ Four tabs:
 
 ## Building from Source (Windows)
 
-Requires Rust (`stable` toolchain, tested with `x86_64-pc-windows-gnu`):
+Requires Rust (`stable` toolchain, tested with `x86_64-pc-windows-gnu` and MSVC):
 
 ```powershell
 .\build-release.ps1
 ```
 
-This runs all workspace unit tests (`cargo test --workspace`), builds optimized release binaries (`opt-level = "s"`, LTO, stripped), and copies `why-slow.exe` and `why-slow-gui.exe` into `dist\`. Both executables depend solely on standard built-in Windows OS DLLs.
+This runs all workspace unit tests (`cargo test --workspace`), builds optimized release binaries (`opt-level = "s"`, LTO, stripped), and writes `why-slow.exe`, `why-slow-gui.exe`, and `SHA256SUMS.txt` into `dist\`.
 
 ---
 
