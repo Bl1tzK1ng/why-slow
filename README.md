@@ -90,6 +90,8 @@ Four tabs:
 4. **Log:** Rotating local diagnostic log (`%LOCALAPPDATA%\why-slow\logs\whyslow.log`) with category filters (`Network`, `Scans`, `Spikes`, `Warn/Err`) and anonymized clipboard export.
 
 ### 2. Terminal CLI (`why-slow.exe`)
+Double-clicking `why-slow.exe` in Windows Explorer keeps the console open after the scan with an interactive menu (`[r]` Re-scan, `[w]` Live Spike-Catcher, `[c]` Copy Report, `[Enter]` Exit), whereas running from PowerShell, CMD, or scripts exits immediately (or pass `--no-pause`).
+
 ```powershell
 # Full ~1.4s diagnostic dashboard (auto-detects Windows language: EN / DE)
 .\why-slow.exe

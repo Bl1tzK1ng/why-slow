@@ -71,13 +71,17 @@ struct Args {
     #[arg(long)]
     no_log: bool,
 
-    /// Check GitHub Releases and self-update why-slow.exe if a newer version exists
+    /// Check GitHub Releases and open the download page if a newer version exists
     #[arg(long)]
     update: bool,
 
     /// Skip the automatic background update check on startup
     #[arg(long)]
     no_update_check: bool,
+
+    /// Exit immediately without waiting for input even when launched via double-click
+    #[arg(long)]
+    no_pause: bool,
 }
 
 struct Palette {
@@ -138,6 +142,15 @@ fn main() {
                 println!("{line}");
             }
         }
+        if should_pause(args.no_pause) {
+            let lang = args
+                .lang
+                .as_deref()
+                .and_then(Lang::parse_str)
+                .unwrap_or_else(whyslow_core::detect_language);
+            let use_color = !args.no_color && win32::enable_ansi_console();
+            pause_before_exit(lang, &Palette::new(use_color));
+        }
         return;
     }
 
@@ -151,7 +164,7 @@ fn main() {
     let pal = Palette::new(use_color);
 
     if args.update {
-        run_cli_self_update(lang, &pal);
+        run_cli_self_update(lang, &pal, should_pause(args.no_pause));
         return;
     }
 
@@ -184,7 +197,7 @@ fn main() {
         let _ = io::stderr().flush();
     }
 
-    let report = whyslow_core::run_scan(args.quick, lang);
+    let mut report = whyslow_core::run_scan(args.quick, lang);
 
     if !args.json && !args.markdown {
         eprint!("\r{}\r", " ".repeat(72));
@@ -242,9 +255,108 @@ fn main() {
             Err(e) => eprintln!("\nClipboard error: {e}"),
         }
     }
+
+    if !args.json && !args.markdown && should_pause(args.no_pause) {
+        let mut input = String::new();
+        loop {
+            let prompt = match lang {
+                Lang::De => {
+                    "\n[r] Neu scannen  |  [w] Live Spike-Catcher  |  [c] Report kopieren  |  [Enter] Beenden > "
+                }
+                Lang::En => {
+                    "\n[r] Re-scan  |  [w] Live Spike-Catcher  |  [c] Copy Report  |  [Enter] Exit > "
+                }
+            };
+            print!("{}", pal.cyan(prompt));
+            let _ = io::stdout().flush();
+
+            input.clear();
+            match io::stdin().read_line(&mut input) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+
+            match input.trim().to_ascii_lowercase().as_str() {
+                "" | "q" | "exit" => break,
+                "r" | "rescan" => {
+                    println!();
+                    let msg = match lang {
+                        Lang::De => {
+                            "Scanne System-Telemetrie (CPU, RAM, GPU, SSD, Netzwerk, Energie)..."
+                        }
+                        Lang::En => {
+                            "Scanning system telemetry (CPU, RAM, GPU, Disk, Network, Power)..."
+                        }
+                    };
+                    eprint!("{}", pal.dim(msg));
+                    let _ = io::stderr().flush();
+
+                    report = whyslow_core::run_scan(args.quick, lang);
+
+                    eprint!("\r{}\r", " ".repeat(72));
+                    let _ = io::stderr().flush();
+                    render_dashboard(&report, lang, args.top, &pal);
+                }
+                "w" | "watch" => {
+                    println!();
+                    logger::log(
+                        LogLevel::Info,
+                        "cli",
+                        format!(
+                            "Started CLI Spike-Catcher from interactive prompt (interval={}ms)",
+                            args.interval.max(400)
+                        ),
+                    );
+                    run_watch_mode(args.interval.max(400), lang, &pal);
+                    break;
+                }
+                "c" | "copy" => {
+                    let md = reporter::to_anonymized_markdown(&report, lang);
+                    match actions::copy_to_clipboard(&md) {
+                        Ok(()) => {
+                            let ok_msg = match lang {
+                                Lang::De => {
+                                    "Anonymisierter Markdown-Report in Zwischenablage kopiert!"
+                                }
+                                Lang::En => "Anonymized Markdown report copied to clipboard!",
+                            };
+                            println!("{}", pal.green(&format!("✓ {ok_msg}")));
+                        }
+                        Err(e) => eprintln!("Clipboard error: {e}"),
+                    }
+                }
+                _ => {
+                    let hint = match lang {
+                        Lang::De => {
+                            "Unbekannte Eingabe — tippe r, w, c oder drücke einfach [Enter] zum Beenden."
+                        }
+                        Lang::En => {
+                            "Unknown input — type r, w, c or press [Enter] to exit."
+                        }
+                    };
+                    println!("{}", pal.dim(hint));
+                }
+            }
+        }
+    }
 }
 
-fn run_cli_self_update(lang: Lang, pal: &Palette) {
+fn should_pause(no_pause: bool) -> bool {
+    !no_pause && win32::launched_in_own_console()
+}
+
+fn pause_before_exit(lang: Lang, pal: &Palette) {
+    let prompt = match lang {
+        Lang::De => "\nDrücke [Enter] zum Beenden...",
+        Lang::En => "\nPress [Enter] to exit...",
+    };
+    print!("{}", pal.dim(prompt));
+    let _ = io::stdout().flush();
+    let mut buf = String::new();
+    let _ = io::stdin().read_line(&mut buf);
+}
+
+fn run_cli_self_update(lang: Lang, pal: &Palette, pause: bool) {
     let checking = match lang {
         Lang::De => "Prüfe GitHub Releases für why-slow...",
         Lang::En => "Checking GitHub Releases for why-slow...",
@@ -280,6 +392,9 @@ fn run_cli_self_update(lang: Lang, pal: &Palette) {
                 Lang::En => format!("Update check failed: {e}"),
             };
             eprintln!("{}", pal.red(&msg));
+            if pause {
+                pause_before_exit(lang, pal);
+            }
             std::process::exit(1);
         }
         UpdateCheckResult::UpdateAvailable(info) => {
@@ -302,6 +417,10 @@ fn run_cli_self_update(lang: Lang, pal: &Palette) {
                 println!("{}", pal.green(&format!("✓ {opened}")));
             }
         }
+    }
+
+    if pause {
+        pause_before_exit(lang, pal);
     }
 }
 

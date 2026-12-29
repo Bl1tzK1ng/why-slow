@@ -19,8 +19,8 @@ use windows_sys::Win32::Networking::WinHttp::{
     WINHTTP_QUERY_STATUS_CODE,
 };
 use windows_sys::Win32::System::Console::{
-    GetConsoleMode, GetStdHandle, SetConsoleMode, ENABLE_VIRTUAL_TERMINAL_PROCESSING,
-    STD_OUTPUT_HANDLE,
+    GetConsoleMode, GetConsoleProcessList, GetStdHandle, SetConsoleMode,
+    ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
@@ -67,6 +67,25 @@ pub fn enable_ansi_console() -> bool {
             return false;
         }
         SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0
+    }
+}
+
+/// Returns `true` when this process is the sole client attached to an interactive
+/// console (i.e. launched by double-clicking the `.exe` in Windows Explorer rather
+/// than from an existing CMD/PowerShell/Terminal session or a redirected pipe).
+pub fn launched_in_own_console() -> bool {
+    unsafe {
+        let mut pids = [0u32; 2];
+        let count = GetConsoleProcessList(pids.as_mut_ptr(), pids.len() as u32);
+        if count != 1 {
+            return false;
+        }
+        let stdin = GetStdHandle(STD_INPUT_HANDLE);
+        if stdin.is_null() || stdin == (-1isize as HANDLE) {
+            return false;
+        }
+        let mut mode: u32 = 0;
+        GetConsoleMode(stdin, &mut mode) != 0
     }
 }
 
