@@ -27,15 +27,17 @@ jobs:
           RUSTFLAGS: "-C target-feature=+crt-static"
         run: cargo build --release --workspace
 
-      - name: Package dist and SHA256SUMS.txt
+      - name: Package dist, zip archive, and SHA256SUMS.txt
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item -Force target\release\why-slow.exe dist\why-slow.exe
           Copy-Item -Force target\release\why-slow-gui.exe dist\why-slow-gui.exe
-          $sums = Get-ChildItem dist -Filter '*.exe' | Sort-Object Name | ForEach-Object {
-              $hash = (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant()
-              "$hash  $($_.Name)"
+          Compress-Archive -Path @('dist\why-slow-gui.exe', 'dist\why-slow.exe', 'README.md', 'LICENSE') -DestinationPath 'dist\why-slow-windows-x64.zip' -Force
+          $sums = @('dist\why-slow.exe', 'dist\why-slow-gui.exe', 'dist\why-slow-windows-x64.zip') | Sort-Object | ForEach-Object {
+              $name = Split-Path -Leaf $_
+              $hash = (Get-FileHash -Algorithm SHA256 -Path $_).Hash.ToLowerInvariant()
+              "$hash  $name"
           }
           $sums | Set-Content -Encoding Ascii dist\SHA256SUMS.txt
           Get-Content dist\SHA256SUMS.txt
@@ -45,6 +47,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            dist/why-slow.exe
+            dist/why-slow-windows-x64.zip
             dist/why-slow-gui.exe
+            dist/why-slow.exe
             dist/SHA256SUMS.txt

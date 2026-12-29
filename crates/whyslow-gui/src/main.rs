@@ -23,7 +23,6 @@ use whyslow_core::models::{
 use whyslow_core::reporter;
 use whyslow_core::updater::{self, BinaryKind, UpdateCheckResult, UpdateInfo};
 use whyslow_core::watcher::SpikeWatcher;
-use whyslow_core::win32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveTab {
@@ -80,11 +79,9 @@ struct WhySlowApp {
     toast: Option<(String, Color32, Instant)>,
 
     update_rx: Option<Receiver<(bool, UpdateCheckResult)>>,
-    update_apply_rx: Option<Receiver<Result<String, String>>>,
     available_update: Option<UpdateInfo>,
     update_banner_dismissed: bool,
     checking_update: bool,
-    applying_update: bool,
 }
 
 impl WhySlowApp {
@@ -108,11 +105,9 @@ impl WhySlowApp {
             pending_kill: None,
             toast: None,
             update_rx: None,
-            update_apply_rx: None,
             available_update: None,
             update_banner_dismissed: false,
             checking_update: false,
-            applying_update: false,
         };
         logger::log(LogLevel::Info, "gui", format!("GUI started (lang={})", lang.code()));
         app.start_scan(false, cc.egui_ctx.clone());
@@ -121,7 +116,7 @@ impl WhySlowApp {
     }
 
     fn start_update_check(&mut self, ctx: egui::Context, manual: bool) {
-        if self.checking_update || self.applying_update {
+        if self.checking_update {
             return;
         }
         self.checking_update = true;
@@ -130,21 +125,6 @@ impl WhySlowApp {
         thread::spawn(move || {
             let res = updater::check_for_update(BinaryKind::Gui);
             let _ = tx.send((manual, res));
-            ctx.request_repaint();
-        });
-    }
-
-    fn start_update_apply(&mut self, info: UpdateInfo, ctx: egui::Context) {
-        if self.applying_update {
-            return;
-        }
-        self.applying_update = true;
-        let lang = self.lang;
-        let (tx, rx) = mpsc::channel();
-        self.update_apply_rx = Some(rx);
-        thread::spawn(move || {
-            let res = updater::download_and_apply_update(&info, BinaryKind::Gui, true, lang);
-            let _ = tx.send(res);
             ctx.request_repaint();
         });
     }
@@ -275,22 +255,6 @@ impl WhySlowApp {
         }
     }
 
-    fn poll_update_apply(&mut self, ctx: &egui::Context) {
-        if let Some(ref rx) = self.update_apply_rx {
-            if let Ok(res) = rx.try_recv() {
-                self.applying_update = false;
-                self.update_apply_rx = None;
-                match res {
-                    Ok(_) => {
-                        // New binary has already been spawned; close old instance cleanly
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
-                    Err(e) => self.set_toast(e, theme::ACCENT_ROSE),
-                }
-            }
-        }
-    }
-
     fn t(&self, en: &'static str, de: &'static str) -> &'static str {
         match self.lang {
             Lang::En => en,
@@ -308,7 +272,6 @@ impl Drop for WhySlowApp {
 impl eframe::App for WhySlowApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_channels();
-        self.poll_update_apply(ctx);
 
         // Top Header & Navigation Bar (responsive for narrow & wide windows)
         egui::TopBottomPanel::top("header")
@@ -559,7 +522,7 @@ impl eframe::App for WhySlowApp {
                         };
                         if ui
                             .add_enabled(
-                                !self.checking_update && !self.applying_update,
+                                !self.checking_update,
                                 egui::Button::new(RichText::new(upd_lbl).small()),
                             )
                             .clicked()
@@ -586,7 +549,7 @@ impl eframe::App for WhySlowApp {
                     .show(ui, |ui| {
                         let max_w = ui.available_width().max(100.0_f32);
                         ui.set_max_width(max_w);
-                        self.render_update_banner(ui, ctx);
+                        self.render_update_banner(ui);
                         match self.tab {
                             ActiveTab::Diagnosis => self.render_diagnosis_tab(ui, ctx),
                             ActiveTab::TopApps => self.render_top_apps_tab(ui),
@@ -1594,7 +1557,7 @@ impl WhySlowApp {
         }
     }
 
-    fn render_update_banner(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+    fn render_update_banner(&mut self, ui: &mut egui::Ui) {
         if self.update_banner_dismissed {
             return;
         }
@@ -1623,14 +1586,9 @@ impl WhySlowApp {
                     .wrap(),
                 );
 
-                let btn_lbl = if self.applying_update {
-                    self.t("Updating...", "Aktualisiere...")
-                } else {
-                    self.t("Update Now", "Jetzt aktualisieren")
-                };
+                let btn_lbl = self.t("Download Update", "Download öffnen");
                 if ui
-                    .add_enabled(
-                        !self.applying_update,
+                    .add(
                         egui::Button::new(
                             RichText::new(btn_lbl).small().strong().color(theme::TEXT_PRIMARY),
                         )
@@ -1639,22 +1597,12 @@ impl WhySlowApp {
                     )
                     .clicked()
                 {
-                    self.start_update_apply(info.clone(), ctx.clone());
-                }
-
-                if ui
-                    .button(RichText::new(self.t("Release Notes", "Release-Notes")).small())
-                    .clicked()
-                {
-                    if let Err(e) = win32::open_url_or_uri(&info.release_url) {
+                    if let Err(e) = updater::open_release_page(&info) {
                         self.set_toast(e, theme::ACCENT_ROSE);
                     }
                 }
 
-                if ui
-                    .add_enabled(!self.applying_update, egui::Button::new(RichText::new("×").small()))
-                    .clicked()
-                {
+                if ui.button(RichText::new("×").small()).clicked() {
                     self.update_banner_dismissed = true;
                 }
             });
@@ -1733,7 +1681,6 @@ impl WhySlowApp {
 }
 
 fn main() -> eframe::Result<()> {
-    updater::cleanup_old_binary();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1060.0_f32, 740.0_f32])

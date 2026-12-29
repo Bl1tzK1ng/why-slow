@@ -119,7 +119,6 @@ impl Palette {
 }
 
 fn main() {
-    updater::cleanup_old_binary();
     let args = Args::parse();
     if args.no_log {
         logger::set_file_logging_enabled(false);
@@ -217,12 +216,12 @@ fn main() {
             {
                 let notice = match lang {
                     Lang::De => format!(
-                        "★ Update verfügbar: {} (aktuell v{}) — starte `why-slow --update` zum Aktualisieren!",
-                        info.tag_name, info.current_version
+                        "★ Update verfügbar: {} (aktuell v{}) — starte `why-slow --update` oder besuche: {}",
+                        info.tag_name, info.current_version, info.release_url
                     ),
                     Lang::En => format!(
-                        "★ Update available: {} (current v{}) — run `why-slow --update` to update!",
-                        info.tag_name, info.current_version
+                        "★ Update available: {} (current v{}) — run `why-slow --update` or visit: {}",
+                        info.tag_name, info.current_version, info.release_url
                     ),
                 };
                 println!("\n{}", pal.green(&notice));
@@ -286,21 +285,21 @@ fn run_cli_self_update(lang: Lang, pal: &Palette) {
         UpdateCheckResult::UpdateAvailable(info) => {
             let found = match lang {
                 Lang::De => format!(
-                    "Neue Version gefunden: {} (aktuell v{}). Lade herunter & prüfe SHA-256...",
-                    info.tag_name, info.current_version
+                    "Neue Version verfügbar: {} (aktuell v{})\n  Download: {}",
+                    info.tag_name, info.current_version, info.release_url
                 ),
                 Lang::En => format!(
-                    "New version found: {} (current v{}). Downloading & verifying SHA-256...",
-                    info.tag_name, info.current_version
+                    "New version available: {} (current v{})\n  Download: {}",
+                    info.tag_name, info.current_version, info.release_url
                 ),
             };
             println!("{}", pal.cyan(&found));
-            match updater::download_and_apply_update(&info, BinaryKind::Cli, false, lang) {
-                Ok(msg) => println!("{}", pal.green(&format!("✓ {msg}"))),
-                Err(e) => {
-                    eprintln!("{}", pal.red(&format!("Update error: {e}")));
-                    std::process::exit(1);
-                }
+            if updater::open_release_page(&info).is_ok() {
+                let opened = match lang {
+                    Lang::De => "Release-Seite wurde im Browser geöffnet.",
+                    Lang::En => "Opened release page in your browser.",
+                };
+                println!("{}", pal.green(&format!("✓ {opened}")));
             }
         }
     }

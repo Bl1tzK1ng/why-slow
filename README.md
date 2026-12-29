@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/Bl1tzK1ng/why-slow/total?style=flat-square&color=38bdf8)](https://github.com/Bl1tzK1ng/why-slow/releases)
 [![License: MIT](https://img.shields.io/github/license/Bl1tzK1ng/why-slow?style=flat-square&color=6366f1)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0ea5e9?style=flat-square)
-![Built with Rust](https://img.shields.io/badge/Rust-0.95%20MB%20CLI%20%E2%80%A2%203.55%20MB%20GUI-f59e0b?style=flat-square)
+![Built with Rust](https://img.shields.io/badge/Rust-CLI%20%E2%80%A2%20GUI-f59e0b?style=flat-square)
 
 > **Task Manager for normal humans.** Find out in ~1 second *why* your Windows PC or game is lagging — in plain language, with zero bloat and zero admin rights required.
 
@@ -15,14 +15,17 @@
 
 ## Download & Trust
 
-Download the latest standalone `.exe` directly from **[GitHub Releases](https://github.com/Bl1tzK1ng/why-slow/releases/latest)**:
-- **`why-slow-gui.exe`** (~3.55 MB) — Standalone dark-mode Windows desktop app (no installer, no console window).
-- **`why-slow.exe`** (~0.95 MB) — Fast terminal CLI with color dashboard, `--watch`, `--json`, `--markdown`, `--copy`, and `--update`.
+Download the latest release from **[GitHub Releases](https://github.com/Bl1tzK1ng/why-slow/releases/latest)**:
+- **`why-slow-windows-x64.zip`** *(Recommended)* — Complete portable bundle (`why-slow-gui.exe`, `why-slow.exe`, `README.md`, `LICENSE`).
+- **`why-slow-gui.exe`** — Standalone dark-mode Windows desktop app (no installer, no console window).
+- **`why-slow.exe`** — Fast terminal CLI with color dashboard, `--watch`, `--json`, `--markdown`, `--copy`, and `--update`.
 
 **Transparency & Security:**
-- **100% Open Source & Reproducible:** Release binaries and `SHA256SUMS.txt` are compiled directly from this repository by [GitHub Actions](.github/workflows/release.yml) — never opaque local builds.
-- **Zero Dependencies & Zero Admin:** Links only to built-in Windows OS DLLs (no Electron, no WebView2, no Python, no VC++ Redistributable).
-- **Automatic SHA-256 Verified Updates:** Both apps check GitHub Releases on startup (`--no-update-check` to opt out), verify downloads against `SHA256SUMS.txt`, and update themselves cleanly.
+- **100% Open Source & Reproducible:** Release archives, binaries, and `SHA256SUMS.txt` are compiled directly from this repository by [GitHub Actions](.github/workflows/release.yml) — never opaque local builds.
+- **Zero Dependencies & Zero Admin:** Links only to built-in Windows OS DLLs (no Electron, no WebView2, no Python, no VC++ Redistributable), with embedded Windows `asInvoker` manifest and version metadata.
+- **Update Check (No Self-Modifying Code):** Both apps check GitHub Releases on startup (`--no-update-check` to opt out) and open the official release page in your browser when you choose to update.
+
+> **Windows SmartScreen / Antivirus Notice:** Because `why-slow` is a new, unsigned open-source hobby project without a paid EV code-signing certificate, Windows SmartScreen or Defender ML (`!ml`) heuristics may occasionally warn on brand-new releases until reputation builds. Every binary is compiled reproducibly by GitHub Actions (check `SHA256SUMS.txt`), or you can inspect the code and build locally anytime with `cargo build --release`.
 
 ---
 
@@ -108,7 +111,7 @@ Four tabs:
 .\why-slow.exe --show-log 30
 .\why-slow.exe --log-path
 
-# Check for updates and self-update (or skip auto-check on startup)
+# Check for updates and open the release page if a newer version is available
 .\why-slow.exe --update
 .\why-slow.exe --no-update-check
 ```
@@ -123,7 +126,7 @@ Requires Rust (`stable` toolchain, tested with `x86_64-pc-windows-gnu` and MSVC)
 .\build-release.ps1
 ```
 
-This runs all workspace unit tests (`cargo test --workspace`), builds optimized release binaries (`opt-level = "s"`, LTO, stripped), and writes `why-slow.exe`, `why-slow-gui.exe`, and `SHA256SUMS.txt` into `dist\`.
+This runs all workspace unit tests (`cargo test --workspace`), builds release binaries, and writes `why-slow-windows-x64.zip`, `why-slow.exe`, `why-slow-gui.exe`, and `SHA256SUMS.txt` into `dist\`.
 
 ---
 
